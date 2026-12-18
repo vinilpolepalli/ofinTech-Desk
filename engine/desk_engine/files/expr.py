@@ -149,7 +149,10 @@ def parse(text: str) -> Any:
     def atom() -> Any:
         kind, val = take()
         if kind == "num":
-            return Num(float(val))
+            num = float(val)
+            if not math.isfinite(num):
+                raise Invalid("A number in the formula is too large.")
+            return Num(num)
         if kind == "ref":
             parts = [p.strip() for p in val[1:-1].split(":")]
             if len(parts) != 3 or not all(parts):
@@ -309,7 +312,10 @@ def evaluate(node: Any, value: Callable[[Any], Any]) -> float | None:
             if n.name == "ABS":
                 return abs(go(n.args[0]))
             if n.name == "ROUND":
-                digits = int(go(n.args[1])) if len(n.args) > 1 else 0
+                d = go(n.args[1]) if len(n.args) > 1 else 0
+                if not math.isfinite(d):
+                    raise _Err("#NUM!")
+                digits = int(d)
                 if not -30 <= digits <= 30:
                     raise _Err("#NUM!")  # Excel shows an error for such a digit count; the cell stays blank here
                 return excel_round(go(n.args[0]), digits)
@@ -317,7 +323,7 @@ def evaluate(node: Any, value: Callable[[Any], Any]) -> float | None:
 
     try:
         result = go(node)
-    except _Err:
+    except (_Err, ArithmeticError):
         return None
     if math.isnan(result) or math.isinf(result):
         return None
@@ -330,10 +336,11 @@ _ERROR = object()
 def excel_round(x: float, digits: int) -> float:
     """Excel rounds half away from zero (Python rounds half to even), after reducing the binary value to 15
     significant digits, so ROUND(7250.5 * 1.15, 2) is 8338.08 as in Excel, not 8338.07."""
-    from decimal import ROUND_HALF_UP, Decimal
+    from decimal import ROUND_HALF_UP, Context, Decimal, localcontext
 
     q = Decimal(1).scaleb(-digits)
-    return float(Decimal(f"{x:.15g}").quantize(q, rounding=ROUND_HALF_UP))
+    with localcontext(Context(prec=400, Emax=999_999, Emin=-999_999)):
+        return float(Decimal(f"{x:.15g}").quantize(q, rounding=ROUND_HALF_UP))
 
 
 def references(node: Any) -> list[Any]:

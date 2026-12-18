@@ -635,6 +635,13 @@ migrations are applied automatically on start-up and are never rewritten once re
   (a POST) confirms, because mail scanners open every link in a message. When Google joins an existing account, the
   account's password is removed and its sessions, unused password-reset links and MCP keys end, so whoever set the
   password loses access; the owner can set a new password with *Forgot password*.
+
+- **A formula with a very large number no longer fails the request.** `ROUND(1e308, 2)`, `ROUND(1234.5, 25)` or a
+  number with more than 28 digits raised an unhandled error while a report placeholder or a computed column was
+  calculated, and `1e999` raised one while the Excel formula was written. `ROUND` now returns the number, as Excel
+  does, a result too large for a number stays blank like a division by zero, and a number too large to hold is
+  refused as an invalid formula.
+
 - **A desktop engine bound to `::1` refused its own requests.** `DESK_HOST` may be `::1` on the desktop, but the
   DNS-rebinding guard allowed only `localhost` and `127.0.0.1`, and read the Host header by cutting at the first
   colon, which leaves `[` of `[::1]:47821`. It now reads a bracketed address whole and allows `[::1]`; anything

@@ -96,6 +96,17 @@ class Formulas(unittest.TestCase):
             with self.assertRaises(Invalid):
                 X.parse(bad)
 
+    def test_large_numbers_never_raise(self) -> None:
+        ev = lambda text: X.evaluate(X.parse(text), lambda n: 0)  # noqa: E731
+        self.assertEqual(ev("ROUND(1234.5, 25)"), 1234.5)  # more than the 28 digits Decimal holds by default
+        self.assertEqual(ev("ROUND(1e308, 2)"), 1e308)
+        self.assertEqual(ev("ROUND(123456789012345678901234567890, 2)"), 1.23456789012346e29)
+        self.assertIsNone(ev("ROUND(1.7976931348623157e308, 0)"))  # rounds past the largest float → blank
+        self.assertIsNone(ev("ROUND(1, 1e308 * 10 - 1e308 * 10)"))  # a digit count that is not a number
+        for text in ("1e999", "ROUND(1, 1e999 - 1e999)"):
+            with self.assertRaises(Invalid):
+                X.parse(text)
+
 
 class FilesApi(unittest.TestCase):
     def setUp(self) -> None:

@@ -50,7 +50,7 @@ The engine parses each expression (there is no `eval`) and compiles it to an Exc
 references. It also calculates the value itself, using Excel's rules:
 
 - an empty cell counts as zero;
-- a division by zero shows blank;
+- a division by zero shows blank, and so does a result too large for a number (a literal such as `1e999` is refused as an invalid formula);
 - `ROUND` rounds half away from zero at 15 significant digits.
 
 The app therefore shows the same numbers Excel will. The tests recalculate every generated workbook in LibreOffice
